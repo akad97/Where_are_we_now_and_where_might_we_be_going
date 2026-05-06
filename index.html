@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Science Quiz — Where Are We Now?</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #4e9a51;
+    --card: #3d7d40;
+    --accent: #f5c842;
+    --accent2: #ffe57a;
+    --correct: #c8f0a0;
+    --wrong: #e05c3a;
+    --text: #ffffff;
+    --muted: #e8f5e8;
+    --border: rgba(255,255,255,0.2);
+    --shadow: 0 8px 40px rgba(0,0,0,0.25);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 16px 60px;
+    background-image:
+      radial-gradient(ellipse at 20% 10%, rgba(255,255,255,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 90%, rgba(0,80,0,0.12) 0%, transparent 50%);
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 36px;
+    max-width: 700px;
+  }
+
+  header .tag {
+    font-size: 11px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 500;
+    margin-bottom: 10px;
+  }
+
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 900;
+    line-height: 1.1;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  /* HUD */
+  .hud {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+    max-width: 700px;
+  }
+
+  .hud-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 24px;
+    flex: 1;
+    min-width: 130px;
+    text-align: center;
+  }
+
+  .hud-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .hud-value {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  #timer-val { transition: color 0.3s; }
+  #timer-val.urgent { color: var(--accent2); animation: pulse 0.6s infinite alternate; }
+
+  @keyframes pulse { from { opacity: 1; } to { opacity: 0.4; } }
+
+  /* Progress bar */
+  .progress-wrap {
+    width: 100%;
+    max-width: 700px;
+    height: 4px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 4px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  /* Quiz card */
+  .quiz-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 36px 28px;
+    max-width: 700px;
+    width: 100%;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.4s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .q-number {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .q-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(17px, 2.5vw, 22px);
+    font-weight: 700;
+    line-height: 1.4;
+    color: #fff;
+    margin-bottom: 28px;
+  }
+
+  .options {
+    display: grid;
+    gap: 12px;
+  }
+
+  .option-btn {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 15px 20px;
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: rgba(245,200,66,0.1);
+    border-color: var(--accent);
+    color: #fff;
+    transform: translateX(4px);
+  }
+
+  .option-btn .opt-letter {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.07);
+    font-size: 12px;
+    font-weight: 500;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+
+  .option-btn.correct {
+    background: rgba(62,207,142,0.15);
+    border-color: var(--correct);
+    color: var(--correct);
+  }
+
+  .option-btn.correct .opt-letter {
+    background: var(--correct);
+    color: #000;
+  }
+
+  .option-btn.wrong {
+    background: rgba(224,92,58,0.15);
+    border-color: var(--wrong);
+    color: var(--wrong);
+  }
+
+  .option-btn.wrong .opt-letter {
+    background: var(--wrong);
+    color: #fff;
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .feedback {
+    margin-top: 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    display: none;
+  }
+
+  .feedback.show { display: block; }
+  .feedback.correct-fb { background: rgba(62,207,142,0.12); color: var(--correct); border: 1px solid rgba(62,207,142,0.3); }
+  .feedback.wrong-fb { background: rgba(224,92,58,0.12); color: #f08; border: 1px solid rgba(224,92,58,0.3); }
+
+  .next-btn {
+    margin-top: 22px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 14px 32px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.2s;
+    display: none;
+    letter-spacing: 0.5px;
+  }
+
+  .next-btn:hover { background: #ffd44d; transform: translateY(-2px); }
+  .next-btn.show { display: block; }
+
+  /* Results */
+  .results {
+    display: none;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 36px;
+    max-width: 700px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.5s ease;
+  }
+
+  .results.show { display: block; }
+
+  .results-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+  }
+
+  .results h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 36px;
+    font-weight: 900;
+    color: #fff;
+    margin-bottom: 8px;
+  }
+
+  .results .final-score {
+    font-size: 72px;
+    font-family: 'Playfair Display', serif;
+    font-weight: 900;
+    color: var(--accent);
+    line-height: 1;
+    margin: 20px 0 8px;
+  }
+
+  .results .out-of {
+    color: var(--muted);
+    font-size: 14px;
+    margin-bottom: 24px;
+  }
+
+  .grade-badge {
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 999px;
+    font-weight: 500;
+    font-size: 14px;
+    margin-bottom: 28px;
+    letter-spacing: 1px;
+  }
+
+  .stats-row {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 16px 24px;
+    min-width: 120px;
+  }
+
+  .stat-box .s-label { font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .stat-box .s-val { font-size: 24px; font-weight: 700; font-family: 'Playfair Display', serif; color: #fff; }
+
+  .restart-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 16px 48px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover { background: #ffd44d; transform: translateY(-2px); }
+
+  /* Start screen */
+  .start-screen {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 36px;
+    max-width: 700px;
+    width: 100%;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .start-screen h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: #fff;
+    margin-bottom: 16px;
+  }
+
+  .start-screen p {
+    color: var(--muted);
+    line-height: 1.7;
+    margin-bottom: 28px;
+    font-size: 15px;
+  }
+
+  .info-chips {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 32px;
+  }
+
+  .chip {
+    background: rgba(245,200,66,0.1);
+    border: 1px solid rgba(245,200,66,0.25);
+    color: var(--accent);
+    border-radius: 999px;
+    padding: 7px 18px;
+    font-size: 13px;
+  }
+
+  .start-btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 12px;
+    padding: 16px 56px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+  }
+
+  .start-btn:hover { background: #ffd44d; transform: translateY(-2px); box-shadow: 0 6px 24px rgba(245,200,66,0.3); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="tag">Enko Bamako · Grade 7 Science</div>
+  <h1>Where Are We Now & Where Might We Be Going?</h1>
+  <p>Test your knowledge on motion, forces, speed & human travel</p>
+</header>
+
+<!-- Start Screen -->
+<div class="start-screen" id="start-screen">
+  <h2>Ready to begin?</h2>
+  <p>This quiz covers human travel history, measurement, speed, forces, and more — based on your Grade 7 science chapter. Answer all 40 questions and earn up to <strong style="color:var(--accent)">20 points</strong>!</p>
+  <div class="info-chips">
+    <span class="chip">📋 40 Questions</span>
+    <span class="chip">⏱️ Chronomètre</span>
+    <span class="chip">🏆 20 Points max</span>
+    <span class="chip">4 options each</span>
+  </div>
+  <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+</div>
+
+<!-- HUD -->
+<div class="hud" id="hud" style="display:none">
+  <div class="hud-card">
+    <div class="hud-label">Question</div>
+    <div class="hud-value"><span id="q-current">1</span><span style="font-size:16px;color:var(--muted)">/40</span></div>
+  </div>
+  <div class="hud-card">
+    <div class="hud-label">Score</div>
+    <div class="hud-value"><span id="score-display">0.0</span><span style="font-size:14px;color:var(--muted)">/20</span></div>
+  </div>
+  <div class="hud-card">
+    <div class="hud-label">Time Elapsed</div>
+    <div class="hud-value"><span id="timer-val">00:00</span></div>
+  </div>
+</div>
+
+<div class="progress-wrap" id="progress-wrap" style="display:none">
+  <div class="progress-bar" id="progress-bar"></div>
+</div>
+
+<!-- Quiz Card -->
+<div class="quiz-card" id="quiz-card" style="display:none">
+  <div class="q-number" id="q-number">Question 1 of 40</div>
+  <div class="q-text" id="q-text"></div>
+  <div class="options" id="options"></div>
+  <div class="feedback" id="feedback"></div>
+  <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question →</button>
+</div>
+
+<!-- Results -->
+<div class="results" id="results">
+  <div class="results-icon" id="result-icon">🎉</div>
+  <h2 id="result-title">Quiz Complete!</h2>
+  <div class="final-score" id="final-score"></div>
+  <div class="out-of">out of 20 points</div>
+  <div class="grade-badge" id="grade-badge"></div>
+  <div class="stats-row">
+    <div class="stat-box"><div class="s-label">Correct</div><div class="s-val" id="stat-correct" style="color:var(--correct)"></div></div>
+    <div class="stat-box"><div class="s-label">Wrong</div><div class="s-val" id="stat-wrong" style="color:var(--wrong)"></div></div>
+    <div class="stat-box"><div class="s-label">Accuracy</div><div class="s-val" id="stat-acc"></div></div>
+    <div class="stat-box"><div class="s-label">Time Used</div><div class="s-val" id="stat-time"></div></div>
+  </div>
+  <button class="restart-btn" onclick="restartQuiz()">↺ Try Again</button>
+</div>
+
+<script>
+const questions = [
+  // Human Travel History
+  { q: "How did early humans primarily travel to spread across the entire planet?", opts: ["By boat", "By foot", "On horseback", "Using canoes"], a: 1, exp: "Early humans travelled by foot to spread across the whole planet." },
+  { q: "According to the migration map, approximately how many years ago did Homo sapiens first appear in southern Africa?", opts: ["100,000 years ago", "70,000 years ago", "200,000 years ago", "40,000 years ago"], a: 2, exp: "The map shows Homo sapiens originating in Africa around 200,000 years ago." },
+  { q: "When did early humans reach Europe, according to the migration map?", opts: ["25,000 years ago", "40,000 years ago", "15,000 years ago", "70,000 years ago"], a: 1, exp: "The map shows humans reaching Europe about 40,000 years ago." },
+  { q: "How long ago did humans reach Australia?", opts: ["25,000 years ago", "30,000 years ago", "50,000 years ago", "70,000 years ago"], a: 2, exp: "According to the map, humans reached Australia about 50,000 years ago." },
+  { q: "Which of these is described as the next frontier for modern human travel?", opts: ["The deep ocean", "Space beyond Earth", "Antarctica", "Underground"], a: 1, exp: "Modern humans are beginning to spread beyond the planet — into space." },
+  // Measurement
+  { q: "Which of these was an ancient unit of measurement based on the human body?", opts: ["Mile", "Kilometre", "Cubit", "Furlong"], a: 2, exp: "The cubit was an ancient unit based on the length from elbow to fingertip." },
+  { q: "In the imperial system, how many inches make one foot?", opts: ["10", "8", "12", "16"], a: 2, exp: "12 inches = 1 foot in the imperial/common measurement system." },
+  { q: "How many yards are in one mile (imperial system)?", opts: ["1000", "1600", "1760", "2000"], a: 2, exp: "1760 yards = 1 mile." },
+  { q: "How many chains equal one furlong?", opts: ["8", "10", "12", "22"], a: 1, exp: "10 chains = 1 furlong." },
+  { q: "In many Latin-origin languages, the word for 'inch' comes from the word for which body part?", opts: ["Foot", "Thumb", "Finger", "Palm"], a: 1, exp: "In many Latin-origin languages, 'inch' derives from the word for 'thumb' (e.g., pouce in French)." },
+  { q: "What does it mean for a measurement to be 'reliable'?", opts: ["It is fast to make", "Anyone measuring gets the same result", "It uses metric units", "It is less than 1 metre"], a: 1, exp: "A reliable measurement gives the same result whoever makes it, wherever and whenever." },
+  { q: "If several measurements are in close agreement with each other, they are described as:", opts: ["Accurate", "Reliable", "Precise", "Valid"], a: 2, exp: "Precise measurements are in close agreement with each other." },
+  { q: "If a measurement is close to the expected or true value, it is described as:", opts: ["Precise", "Reliable", "Correct", "Accurate"], a: 3, exp: "An accurate measurement is close to the expected (true) value." },
+  // Coordinates & Maps
+  { q: "Why are directions alone not enough to locate a position?", opts: ["They are too long", "They only work from a known starting point", "They are never written down", "Maps are more colourful"], a: 1, exp: "Directions only work when you know where to begin; one wrong turn and you are lost." },
+  { q: "For how many years have humans been making maps?", opts: ["Over 1000 years", "Over 1500 years", "Over 2500 years", "Over 5000 years"], a: 2, exp: "There is evidence that humans have been making maps for over 2500 years." },
+  { q: "Approximately when was the Babylonian map created?", opts: ["100 BCE", "500 BCE", "1300 CE", "1100 CE"], a: 1, exp: "The Babylonian map dates from around 500 BCE." },
+  { q: "The Hereford Mappa Mundi was created approximately when?", opts: ["500 BCE", "1100 CE", "1300 CE", "1500 CE"], a: 2, exp: "The Hereford mappa mundi was created around 1300 CE." },
+  { q: "The Chinese Song Dynasty map was notable because it was drawn:", opts: ["From memory", "To a scaled grid", "Using satellite data", "In colour only"], a: 1, exp: "The Chinese Song Dynasty map was drawn to a scaled grid, dating from around 1100 CE." },
+  // Speed
+  { q: "The formula for speed is:", opts: ["Speed = Time × Distance", "Speed = Distance ÷ Time", "Speed = Distance + Time", "Speed = Force × Mass"], a: 1, exp: "Speed v = Distance / Time." },
+  { q: "If distance is measured in metres and time in seconds, speed is measured in:", opts: ["km/h", "m/min", "m s⁻¹", "km s⁻¹"], a: 2, exp: "Speed is measured in metres per second (m s⁻¹) when distance is in metres and time in seconds." },
+  { q: "On a distance-time graph, what does the gradient (slope) of the line represent?", opts: ["Acceleration", "Time elapsed", "Speed", "Distance"], a: 2, exp: "The gradient of a distance-time graph represents speed." },
+  { q: "A cyclist in the Tour de France travels 2 km in 2 minutes. What is their velocity in m s⁻¹?", opts: ["10 m s⁻¹", "17 m s⁻¹", "25 m s⁻¹", "33 m s⁻¹"], a: 1, exp: "2000m ÷ 120s = 16.7 ≈ 17 m s⁻¹." },
+  { q: "A cameraman chases a cyclist at 50 km h⁻¹. What is this in m s⁻¹?", opts: ["14 m s⁻¹", "17 m s⁻¹", "50 m s⁻¹", "139 m s⁻¹"], a: 0, exp: "50 km/h = 50,000 m ÷ 3600 s ≈ 14 m s⁻¹." },
+  { q: "What is velocity?", opts: ["Speed with no direction", "Distance divided by acceleration", "Speed in a given direction", "Force divided by mass"], a: 2, exp: "Velocity = Displacement / Time. It is speed in a given direction, making it a vector." },
+  { q: "The formula for velocity is:", opts: ["Velocity = Speed × Time", "Velocity = Displacement ÷ Time", "Velocity = Distance ÷ Force", "Velocity = Mass × Acceleration"], a: 1, exp: "Velocity v = Displacement / Time." },
+  { q: "Because velocity has a sign (direction), it is called a:", opts: ["Scalar", "Gradient", "Vector", "Constant"], a: 2, exp: "Velocity has direction and magnitude, so it is a vector quantity." },
+  // Acceleration
+  { q: "A change in speed or direction is called:", opts: ["Velocity", "Momentum", "Gradient", "Acceleration"], a: 3, exp: "Acceleration is a change in speed or direction of travel." },
+  { q: "The formula for acceleration is:", opts: ["a = v × t", "a = (v₂ - v₁) ÷ (t₂ - t₁)", "a = F ÷ m", "a = d ÷ t"], a: 1, exp: "Acceleration = Change in velocity / Time taken." },
+  { q: "What is the unit of acceleration?", opts: ["m s⁻¹", "N kg⁻¹", "m s⁻²", "km h⁻¹"], a: 2, exp: "Acceleration is measured in metres per second squared (m s⁻²)." },
+  { q: "A skier starts from standstill and accelerates at 0.25 m s⁻² for 20 s. What is her final velocity?", opts: ["0.25 m s⁻¹", "5 m s⁻¹", "20 m s⁻¹", "80 m s⁻¹"], a: 1, exp: "v₂ = 20 × 0.25 = 5 m s⁻¹." },
+  // Speed of Light
+  { q: "Who showed in the 17th century that light has a fixed speed?", opts: ["Isaac Newton", "Albert Einstein", "Ole Roemer", "Galileo Galilei"], a: 2, exp: "The astronomer Ole Roemer (1644–1710) showed that light has a fixed speed." },
+  { q: "What is the approximate speed of light in a vacuum?", opts: ["3,000,000 m s⁻¹", "300,000,000 m s⁻¹", "30,000 m s⁻¹", "3,000 km s⁻¹"], a: 1, exp: "The speed of light c ≈ 300,000,000 m s⁻¹." },
+  { q: "Einstein developed the special theory of relativity after thinking about what?", opts: ["Falling apples", "Riding a beam of light", "Watching a cannonball", "Observing a pendulum"], a: 1, exp: "Einstein imagined what the universe would look like if he could travel on a beam of light." },
+  { q: "Einstein deduced that as something approaches the speed of light, what happens to time?", opts: ["Time speeds up", "Time stops completely", "Time runs slower", "Time reverses"], a: 2, exp: "Einstein deduced that time runs slower as speed approaches the speed of light." },
+  // Forces & Newton
+  { q: "Who was the first person to claim to have proved the concept of inertia using experiments?", opts: ["Isaac Newton", "Albert Einstein", "Galileo Galilei", "Ole Roemer"], a: 2, exp: "Galileo was the first to claim to have proved his ideas (including inertia) using experiments." },
+  { q: "Newton's First Law of Motion states that an object will:", opts: ["Always accelerate under any force", "Remain at rest or steady motion unless acted on by an unbalanced force", "Speed up when forces are balanced", "Always move in a straight line"], a: 1, exp: "Newton's 1st Law: an object stays at rest or in steady motion unless acted on by an unbalanced force." },
+  { q: "Newton's Second Law gives us the equation:", opts: ["F = m ÷ a", "F = m × a", "F = a ÷ m", "F = m + a"], a: 1, exp: "Force F = Mass m × Acceleration a." },
+  { q: "What is the SI unit of force?", opts: ["Kilogram", "Joule", "Newton", "Pascal"], a: 2, exp: "The SI unit of force is the newton (N)." },
+  // Balanced Forces
+  { q: "When two equal but opposite forces act on an object, the forces are said to be:", opts: ["Accelerating", "Balanced", "Unbalanced", "Vectors"], a: 1, exp: "When forces are equal and opposite, they are balanced and no change in motion occurs." },
+  { q: "In a tug-of-war with F₁ = 10N and F₂ = -10N, what is the total force?", opts: ["20N", "10N", "-10N", "0N"], a: 3, exp: "Total F = 10 + (-10) = 0N — balanced forces, no change in motion." },
+];
+
+let currentQ = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let timerInterval = null;
+let secondsElapsed = 0;
+let answered = false;
+
+function startQuiz() {
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('progress-wrap').style.display = 'block';
+  document.getElementById('quiz-card').style.display = 'block';
+  loadQuestion();
+  startTimer();
+}
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    secondsElapsed++;
+    const m = Math.floor(secondsElapsed / 60);
+    const s = secondsElapsed % 60;
+    document.getElementById('timer-val').textContent =
+      `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }, 1000);
+}
+
+function loadQuestion() {
+  answered = false;
+  const q = questions[currentQ];
+  document.getElementById('q-number').textContent = `Question ${currentQ + 1} of 40`;
+  document.getElementById('q-current').textContent = currentQ + 1;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('progress-bar').style.width = `${(currentQ / 40) * 100}%`;
+
+  const optDiv = document.getElementById('options');
+  optDiv.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i, btn);
+    optDiv.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback';
+  fb.textContent = '';
+  document.getElementById('next-btn').classList.remove('show');
+}
+
+function selectAnswer(idx, btn) {
+  if (answered) return;
+  answered = true;
+  const q = questions[currentQ];
+  const allBtns = document.querySelectorAll('.option-btn');
+  allBtns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedback');
+  if (idx === q.a) {
+    btn.classList.add('correct');
+    correctCount++;
+    score += 20 / 40;
+    fb.className = 'feedback correct-fb show';
+    fb.textContent = '✓ Correct! ' + q.exp;
+  } else {
+    btn.classList.add('wrong');
+    allBtns[q.a].classList.add('correct');
+    wrongCount++;
+    fb.className = 'feedback wrong-fb show';
+    fb.textContent = '✗ Incorrect. ' + q.exp;
+  }
+
+  document.getElementById('score-display').textContent = score.toFixed(1);
+  document.getElementById('next-btn').classList.add('show');
+  document.getElementById('next-btn').textContent = currentQ < 39 ? 'Next Question →' : 'See Results →';
+}
+
+function nextQuestion() {
+  currentQ++;
+  if (currentQ >= 40) { showResults(); return; }
+  document.getElementById('quiz-card').style.animation = 'none';
+  setTimeout(() => {
+    document.getElementById('quiz-card').style.animation = 'fadeUp 0.4s ease';
+    loadQuestion();
+  }, 50);
+}
+
+function showResults() {
+  clearInterval(timerInterval);
+  document.getElementById('quiz-card').style.display = 'none';
+  document.getElementById('hud').style.display = 'none';
+  document.getElementById('progress-wrap').style.display = 'none';
+
+  const finalScore = parseFloat(score.toFixed(1));
+  const acc = Math.round((correctCount / 40) * 100);
+  const mUsed = Math.floor(secondsElapsed / 60);
+  const sUsed = secondsElapsed % 60;
+
+  document.getElementById('final-score').textContent = finalScore.toFixed(1);
+  document.getElementById('stat-correct').textContent = correctCount;
+  document.getElementById('stat-wrong').textContent = wrongCount;
+  document.getElementById('stat-acc').textContent = acc + '%';
+  document.getElementById('stat-time').textContent = `${mUsed}m ${sUsed}s`;
+
+  const badge = document.getElementById('grade-badge');
+  const icon = document.getElementById('result-icon');
+  const title = document.getElementById('result-title');
+
+  if (finalScore >= 18) {
+    badge.textContent = '⭐ Outstanding!'; badge.style.background = 'rgba(62,207,142,0.15)'; badge.style.color = '#3ecf8e'; badge.style.border = '1px solid rgba(62,207,142,0.3)';
+    icon.textContent = '🏆'; title.textContent = 'Excellent Work!';
+  } else if (finalScore >= 14) {
+    badge.textContent = '👍 Good Job!'; badge.style.background = 'rgba(245,200,66,0.15)'; badge.style.color = '#f5c842'; badge.style.border = '1px solid rgba(245,200,66,0.3)';
+    icon.textContent = '🌟'; title.textContent = 'Well Done!';
+  } else if (finalScore >= 10) {
+    badge.textContent = '📚 Keep Studying'; badge.style.background = 'rgba(100,100,255,0.15)'; badge.style.color = '#8888ff'; badge.style.border = '1px solid rgba(100,100,255,0.3)';
+    icon.textContent = '📖'; title.textContent = 'Good Effort!';
+  } else {
+    badge.textContent = '💪 Try Again!'; badge.style.background = 'rgba(224,92,58,0.15)'; badge.style.color = '#e05c3a'; badge.style.border = '1px solid rgba(224,92,58,0.3)';
+    icon.textContent = '🔄'; title.textContent = 'Keep Practising!';
+  }
+
+  document.getElementById('results').classList.add('show');
+}
+
+function restartQuiz() {
+  currentQ = 0; score = 0; correctCount = 0; wrongCount = 0;
+  secondsElapsed = 0; answered = false;
+  clearInterval(timerInterval);
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('timer-val').textContent = '00:00';
+  document.getElementById('score-display').textContent = '0.0';
+  document.getElementById('hud').style.display = 'flex';
+  document.getElementById('progress-wrap').style.display = 'block';
+  document.getElementById('quiz-card').style.display = 'block';
+  loadQuestion();
+  startTimer();
+}
+</script>
+</body>
+</html>
